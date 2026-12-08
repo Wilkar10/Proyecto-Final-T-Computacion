@@ -1,0 +1,313 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[top=11.5mm,bottom=11.5mm,left=12.5mm,right=12.5mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.09}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+% Colores corporativos y académicos
+\definecolor{navy}{HTML}{0F2942}
+\definecolor{slate}{HTML}{334155}
+\definecolor{lightgray}{HTML}{F1F5F9}
+\definecolor{bordergray}{HTML}{CBD5E1}
+\definecolor{cblue}{HTML}{1D4ED8}
+\definecolor{cred}{HTML}{DC2626}
+\definecolor{camber}{HTML}{D97706}
+\definecolor{cgreen}{HTML}{059669}
+\definecolor{cpurple}{HTML}{7C3AED}
+\definecolor{cindigo}{HTML}{4338CA}
+
+% Espaciado cómodo de lectura calibrado para ocupar 4 páginas exactas
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2.6pt,topsep=2.5pt,parsep=0.5pt}
+\titlespacing*{\section}{0pt}{7.5pt}{3.5pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2.5pt}
+\titleformat{\section}{\normalfont\large\bfseries\color{navy}}{\thesection.}{0.45em}{}[\vspace{-2pt}\textcolor{bordergray}{\titlerule}]
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{navy}}{}{0em}{}
+\captionsetup{font={footnotesize,it},labelfont={bf,footnotesize},skip=3.5pt}
+\renewcommand{\arraystretch}{1.20}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\begin{document}
+\pagestyle{plain}
+
+% Encabezado
+{\LARGE\bfseries\color{navy} Análisis estratégico $\cdot$ Teoría de la Computación — LOGISTPULSE}\\[3pt]
+{\small \textbf{Universidad San Francisco de Quito (USFQ)} $\cdot$ \textbf{Integrantes:} Aldo Chango, Wilka Ainaguano, Briana Palacios\\
+\textbf{Escenario elegido:} \textbf{Escenario C — Comprar vs.\ construir} (con política de garantías SLA) $\cdot$ \textbf{Extensión:} 4 páginas}
+\vspace{3pt}
+
+\section{La decisión y fundamento desde la Teoría de la Computación}
+\textbf{Decisión gerencial (horizonte actual, $n \le 12$ paradas/viaje):} \textbf{Construir y operar en casa el solver híbrido} (\texttt{deberes/teoria-computacion/np\_lab/plugin.py}) desacoplado por contrato (\texttt{LP\_SOLVER\_PLUGIN}) y acoplado obligatoriamente al \textbf{validador determinista polinómico $V$} (\texttt{base/agent/lpagent/validator.py}, \texttt{MAX\_STOPS = 12}). \textbf{No comprar hoy} un servicio SaaS externo de ruteo; reservar la contratación externa únicamente como \textbf{ruta de escala} si la operación supera sostenidamente $n > 15$ paradas/viaje o crece $10\times$ en flota/pedidos, \textbf{conservando siempre el validador $V$ en casa}.
+
+\textbf{Política de selección y garantías contractuales (\texttt{np\_lab/plugin.py} + \texttt{validator.py}):}
+\begin{itemize}
+  \item \textbf{$1 \le n \le 8$ (\texttt{EXACT\_BRUTE\_MAX\_N = 8}):} Fuerza Bruta $O(n!\cdot n)$ (\texttt{p50 = 74,2 ms}, \texttt{p95 = 106,1 ms} en $n=8$, \texttt{proven=True}) $\rightarrow$ \textbf{Óptimo 100\,\% garantizado}.
+  \item \textbf{$9 \le n \le 12$ (activo hoy por \texttt{MAX\_STOPS = 12}; extensible a $n \le 15$ por \texttt{EXACT\_DP\_MAX\_N = 15}):} Held-Karp DP $O(n^2 \cdot 2^n)$ (\texttt{p50 = 45,3 ms}, \texttt{p95 = 58,9 ms} en $n=12$; \texttt{p50 = 590 ms} en $n=15$, \texttt{proven=True}) $\rightarrow$ \textbf{Óptimo exacto de ruta y SLA $\ge 99\,\%$} sujeto a factibilidad de batería y plazos.
+  \item \textbf{$n > 15$ (rama de reserva si se eleva \texttt{MAX\_STOPS}):} Vecino Más Cercano + 2-opt (\texttt{p50 = 0,27 ms} en $n=12$, \texttt{proven=False}) $\rightarrow$ \textbf{Mejor esfuerzo en T\&C, sin garantía matemática de optimalidad} (un «no» heurístico no prueba inexistencia de ruta factible).
+\end{itemize}
+
+\textbf{Decisión Sí/No vs.\ Optimización y Decidibilidad vs.\ Complejidad:} Todos los problemas modelados tienen espacio finito de configuraciones y son \textbf{decidibles}; el límite práctico no es la decidibilidad sino la \textbf{complejidad temporal} exponencial para hallar el óptimo (NP-difícil en optimización) frente a la verificación polinomial de un certificado (NP en decisión). En cambio, decidir automáticamente si el código arbitrario de un agente o SaaS externo cumple siempre una propiedad semántica no trivial es \textbf{indecidible (Teorema de Rice)}; por ello verificamos cada \textbf{salida propuesta} con $V$. Que $V$ acepte prueba \textbf{factibilidad} (cumple restricciones explícitas), \textbf{no optimalidad} ni alineación comercial.
+
+\vspace{1pt}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.5cm}YYY@{}}
+\toprule
+\textbf{Etapa} & \textbf{Formulación Sí/No y clase (opt.: NP-difícil)} & \textbf{Certificado («sí») y verificador polinomial $V$} & \textbf{Exacto vs.\ heurística en \texttt{np\_lab}} \\
+\midrule
+\textbf{1 $\cdot$ Smart Inv.} & \emph{Set Cover:} ¿cubren $\le k$ depósitos todas las zonas? (\textbf{NP-completo}) & Subconjunto de depósitos; $V$ comprueba unión $=$ zonas y cardinal $\le k$. & Fuerza bruta exponencial vs.\ voraz ($H(n) \le \ln n + 1$). \\
+\textbf{2 $\cdot$ Pedidos} & Con 1 robot, matriz de viaje y plazos: ¿existe orden sin atrasos? & Permutación de pedidos; \texttt{verify\_deadlines} recalcula llegadas en $O(n)$. & DP exacta (\texttt{best\_with\_deadlines}) vs.\ EDF (no óptimo con viajes variables). \\
+\textbf{3 $\cdot$ Reposición} & \emph{Mochila 0/1:} ¿hay compra con peso $\le W$ y valor $\ge V_0$? (\textbf{NP-completa}) & Subconjunto de ítems; \texttt{verify\_knapsack} suma pesos y valores en $O(n)$. & DP $O(n\cdot W)$ \textbf{pseudo-polinomial} (exponencial en bits de $W$) vs.\ voraz. \\
+\textbf{4 $\cdot$ Packing} & \emph{Bin Packing:} ¿caben las piezas en $\le k$ cajas de cap.\ $C$? (\textbf{NP-completo}) & Asignación pieza-caja; \texttt{verify\_bins} valida partición y cargas $\le C$. & Backtracking (\texttt{max\_n=14}) vs.\ FFD ($\text{FFD}(I) \le \frac{11}{9}\text{OPT}(I) + \frac{6}{9}$). \\
+\textbf{5 $\cdot$ Delivery} & Matriz en \textbf{P} (Dijkstra). \emph{TSP-decisión:} ¿hay ciclo de costo $\le B$? (\textbf{NP-completo}) & Permutación \texttt{tour} de $1..n$; \texttt{validator.py} verifica permutación, costo y batería. & Fuerza bruta / Held-Karp $O(n^2 2^n)$ vs.\ NN + 2-opt (\texttt{proven=False}). \\
+\bottomrule
+\end{tabularx}
+}
+
+\vspace{2pt}
+\textbf{Evidencia empírica (\texttt{seed=1}, límite 10\,s) y extensión estadística propia ($N=30$ semillas independientes, \texttt{seed=1..30}):}
+
+{\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}rCCCCCC@{}}
+\toprule
+$n$ & \textbf{Fuerza Bruta (s) [Docker/\texttt{s=1}]} & \textbf{Held-Karp \texttt{p50}/\texttt{p95} (ms)} & \textbf{NN \texttt{seed=1} (vs.\ ópt.)} & \textbf{Brecha NN $N=30$ (media$\pm$DE / \texttt{p95})} & \textbf{Brecha \texttt{2-opt} (media / \texttt{p95})} & \textbf{Falsos «no» $B=1{,}05\,\text{OPT}$ (NN/\texttt{2-opt})} \\
+\midrule
+6  & 0,0026 / 0,0007 & 0,27 / 0,34 & 30 vs.\ 28 (+7,1\,\%) & $12{,}4 \pm 10{,}1\,\%$ / 25,0\,\% & 1,2\,\% / 11,8\,\% & 73,3\,\% / 10,0\,\% \\
+8  & 0,1373 / 0,0430 & 1,80 / 2,86 & 34 vs.\ 32 (+6,3\,\%) & $10{,}1 \pm 12{,}0\,\%$ / 29,4\,\% & 1,3\,\% / 11,8\,\% & 56,7\,\% / 13,3\,\% \\
+9  & 2,1132 / 0,4200 & 3,39 / 4,74 & 46 vs.\ 36 (\textbf{+27,8\,\%}) & $12{,}2 \pm 12{,}1\,\%$ / 33,3\,\% & 2,1\,\% / 14,3\,\% & 60,0\,\% / 26,7\,\% \\
+10 & timeout / 4,44  & 8,09 / 10,82 & 36 vs.\ 36 (\emph{0,0\,\%}) & $\mathbf{12{,}7 \pm 12{,}1\,\%}$ / \textbf{33,3\,\%} & 3,6\,\% / 14,3\,\% & 63,3\,\% / \textbf{40,0\,\%} \\
+11 & timeout / timeout & 18,95 / 21,45 & 36 vs.\ 36 (\emph{0,0\,\%}) & $\mathbf{13{,}1 \pm 13{,}9\,\%}$ / \textbf{47,4\,\%} & 3,1\,\% / 14,3\,\% & 63,3\,\% / 30,0\,\% \\
+12 & timeout / timeout & \textbf{45,28 / 58,93} & 50 vs.\ 36 (\textbf{+38,9\,\%}) & $\mathbf{13{,}6 \pm 12{,}9\,\%}$ / \textbf{38,9\,\%} & 2,4\,\% / 13,6\,\% & 66,7\,\% / 20,0\,\% \\
+\bottomrule
+\end{tabularx}
+}
+
+\begin{figure}[ht!]
+\centering
+\begin{tikzpicture}
+  % Panel (a): Escala logarítmica de funciones y tiempos medidos
+  \begin{semilogyaxis}[
+    width=0.48\textwidth, height=3.8cm,
+    title={\textbf{(a) Curvas de complejidad y latencia ($\log_{10}$, $N=30$)}},
+    title style={font=\scriptsize,yshift=-3pt},
+    xlabel={Paradas por viaje ($n$)}, ylabel={Tiempo (s)},
+    label style={font=\scriptsize}, tick label style={font=\tiny},
+    xmin=6, xmax=15, ymin=1e-6, ymax=100,
+    xtick={6,8,9,10,11,12,14,15},
+    ytick={1e-6,1e-4,1e-2,1,10},
+    yticklabels={1\,$\mu$s, 0.1\,ms, 10\,ms, 1\,s, 10\,s},
+    grid=both, grid style={gray!20},
+    legend style={font=\tiny, at={(0.5,-0.32)}, anchor=north, legend columns=2, draw=none}
+  ]
+    \addplot[cred, thick, mark=*, mark size=1.3pt] coordinates {(6,0.00115) (7,0.0088) (8,0.07415) (9,0.55209) (10,6.13) (11,74.9)};
+    \addlegendentry{Fuerza Bruta $O(n!\cdot n)$}
+    \addplot[cblue, thick, mark=square*, mark size=1.2pt] coordinates {(6,0.00027) (7,0.00071) (8,0.0018) (9,0.00339) (10,0.00809) (11,0.01895) (12,0.04528) (13,0.1038) (14,0.2481) (15,0.5903)};
+    \addlegendentry{Held-Karp $O(n^2 2^n)$ (\texttt{p50})}
+    \addplot[camber, thick, mark=triangle*, mark size=1.3pt] coordinates {(6,0.000068) (8,0.000135) (10,0.000172) (12,0.000272) (15,0.00043)};
+    \addlegendentry{\texttt{NN+2-opt} $O(n^2)$}
+    \addplot[cgreen, thick, dashed] coordinates {(6,0.0000047) (8,0.0000102) (10,0.0000074) (12,0.0000097) (15,0.000013)};
+    \addlegendentry{Validador $V$ $O(n\log n)$}
+    \addplot[cred!70, densely dashed, forget plot] coordinates {(6,10) (15,10)};
+    \draw[cgreen!80!black, densely dotted, thick] (axis cs:12,1e-6) -- (axis cs:12,100);
+  \end{semilogyaxis}
+
+  % Panel (b): Estadística de brecha N=30 semillas vs seed=1
+  \begin{axis}[
+    at={(0.53\textwidth,0)},
+    width=0.48\textwidth, height=3.8cm,
+    title={\textbf{(b) Brecha sobre óptimo: $N=30$ semillas vs.\ \texttt{seed=1}}},
+    title style={font=\scriptsize,yshift=-3pt},
+    xlabel={Tamaño ($n$) $\cdot$ Barras = media ($N=30$)}, ylabel={Brecha (\%)},
+    label style={font=\scriptsize}, tick label style={font=\tiny},
+    ymin=0, ymax=52, xmin=5.4, xmax=12.6,
+    xtick={6,7,8,9,10,11,12},
+    ymajorgrids=true, grid style={gray!20},
+    legend style={font=\tiny, at={(0.5,-0.32)}, anchor=north, legend columns=3, draw=none}
+  ]
+    \addplot[ybar, bar width=4pt, fill=orange!85, draw=orange!90!black, bar shift=-2.3pt,
+      error bars/.cd, y dir=plus, y explicit]
+      coordinates {(6,12.4) +- (0,12.6) (7,14.2) +- (0,32.9) (8,10.1) +- (0,19.3) (9,12.2) +- (0,21.1) (10,12.7) +- (0,20.6) (11,13.1) +- (0,34.3) (12,13.6) +- (0,25.3)};
+    \addlegendentry{NN media + \texttt{p95}}
+    \addplot[ybar, bar width=4pt, fill=cyan!75!blue, draw=blue!70!black, bar shift=2.3pt,
+      error bars/.cd, y dir=plus, y explicit]
+      coordinates {(6,1.2) +- (0,10.6) (7,1.6) +- (0,10.2) (8,1.3) +- (0,10.5) (9,2.1) +- (0,12.2) (10,3.6) +- (0,10.7) (11,3.1) +- (0,11.2) (12,2.4) +- (0,11.2)};
+    \addlegendentry{\texttt{2-opt} media + \texttt{p95}}
+    \addplot[cpurple, thick, dashed, mark=*, mark size=1.3pt]
+      coordinates {(6,7.1) (7,16.0) (8,6.3) (9,27.8) (10,0.0) (11,0.0) (12,38.9)};
+    \addlegendentry{NN \texttt{seed=1} (0\,\% fortuito)}
+  \end{axis}
+\end{tikzpicture}
+\caption{(a) Funciones de complejidad y tiempos medidos en escala logarítmica (línea vertical punteada: \texttt{MAX\_STOPS = 12}; horizontal: \texttt{timeout = 10 s}); (b) media y bigote al percentil \texttt{p95} de brecha heurística en $N=30$ semillas frente al sesgo de una sola semilla (\texttt{seed=1}).}
+\end{figure}
+
+\section{Alternativas comparadas (criterios explícitos)}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}YYY@{}}
+\toprule
+\textbf{Alternativa} & \textbf{Qué ganamos} & \textbf{Qué perdemos / riesgo} & \textbf{Criterios de decisión} \\
+\midrule
+\textbf{A1.\ No hacer nada (\texttt{manual\_fifo})} & Cero gasto en implantación o licencias; control tradicional. & \textbf{31,0\,\%} en índice de fallidos totales (\texttt{make cadena}) y \textbf{19,17\,\%} en despacho (\texttt{make autonomia}); \textbf{USD 166/día} (\textbf{USD 77/día} despacho) y \textbf{5,0 h/día}. & Fallidos, SLA a tiempo y corporativo, costo/día y horas-persona. \\
+\textbf{A2.\ Solver híbrido interno + $V$ en casa \emph{(Recomendada hoy)}} & Cero licencia recurrente; óptimo exacto en \texttt{p95 < 60 ms} hasta $n=12$; baja fallidos totales a \textbf{1,7\,\%} y sube SLA a \textbf{99,7\,\%}. & Mantenimiento interno; si la ruta real supera $n > 18\text{--}20$ o exige VRPTW multi-vehículo, Held-Karp agota RAM y \texttt{2-opt} da \texttt{proven=False}. & Latencia \texttt{p95 < 1 s} en $n \le 12$, TCO neto a 24 meses, soberanía técnica, SLA $\ge 99\,\%$. \\
+\textbf{A3.\ Comprar SaaS externo (sin $V$ local)} & Escala a $n > 100$ paradas y VRP con ventanas horarias sin equipo algorítmico propio. & Licencia (\textbf{SUPUESTO:} USD 300--800/mes + setup USD 3k--6k); latencia de red, \emph{lock-in} y riesgo si viola batería o estado \texttt{IDLE}. & TCO a 24 meses, costo de salida (\emph{exit cost}), disponibilidad y seguridad. \\
+\textbf{A4.\ Híbrido: SaaS tras plugin + Conservar $V$ \emph{(Escala $10\times$)}} & Escala a $n=40+$ y flota $10\times$ con validación local en $O(n \log n)$ (\texttt{9,7 $\mu$s}) y \emph{fallback} a \texttt{NN+2-opt}; bajo costo de salida. & Sobredimensionado financieramente hoy para el volumen base (\textbf{SUPUESTO:} 30 pedidos/día, 5 robots, $n \le 12$). & Costo de salida, continuidad operativa y punto de equilibrio por volumen. \\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Costos, beneficios netos y supuestos (Modelo vs.\ Supuesto)}
+\begin{itemize}
+  \item \textbf{Evidencia operativa (\texttt{make cadena} y \texttt{make decision-lab}, escenario normal, 20 días, semilla 1):} optimizar reposición, packing y despacho reduce el índice compuesto de \textbf{fallidos totales de 31,0\,\% a 1,7\,\%} (despacho cae de 16,7\,\% a 0,5\,\%; \emph{nota:} «fallidos totales» suma tasas de 3 etapas y puede contar múltiples eventos sobre un mismo pedido), sube el \textbf{SLA de 84,8\,\% a 99,7\,\%}, recorta esfuerzo de \textbf{5,0 a 2,3 h-persona/día} y baja el costo diario de \textbf{USD 166 a USD 83/día}, proyectando \textbf{+USD 1.811/mes brutos} (\texttt{working\_days\_per\_month = 22} sobre costos sin redondear; \textbf{+USD 4.894/mes} en pico; \textbf{+USD 1.926/mes} en flota reducida). Solo en despacho, \texttt{sistema\_plazo} proyecta \textbf{+USD 1.142/mes brutos} (\texttt{USD 77 $\rightarrow$ 25/día}).
+  \item \textbf{Ahorro neto y TCO a 24 meses frente a comprar SaaS (Figura 2b):} descontando costos internos (\textbf{SUPUESTO:} implantación inicial USD 1.800 + mantenimiento/capacitación USD 170/mes), \textbf{A2} logra \emph{payback} en el \textbf{mes 2,0} y un TCO a 24 meses en despacho Nivel 2 de \textbf{USD 20,7k} frente a \textbf{USD 40,7k} del manual (\textbf{$\sim$USD 833/mes de ahorro neto}) y \textbf{USD 32,5k} de un SaaS externo (\textbf{SUPUESTO:} setup USD 4.500 + USD 550/mes). Como la diferencia de distancia entre óptimo y heurística en $n \le 12$ vale apenas \textbf{$\sim$USD 8/mes} (\texttt{cost\_per\_cost\_unit\_usd = 0.06}, \textbf{SUPUESTO}) —y en \texttt{flota\_reducida} la heurística por plazo superó en SLA corporativo a la ruta de mínima distancia (\textbf{97,2\,\% vs.\ 93,7\,\%})— contratar un SaaS hoy tiene \textbf{ROI negativo ($-$USD 11,8k a 24 meses vs.\ A2)}.
+  \item \textbf{Qué nace del modelo vs.\ qué nace de los supuestos (Figura 2a):} en \texttt{manual\_sin\_errores}, el ahorro bruto de despacho cae de \textbf{+USD 1.142 a +USD 285/mes} (y en cadena de \textbf{+USD 1.811 a +USD 1.045/mes}): \textbf{$\sim$75\,\% del ahorro en despacho proviene del supuesto de subestimación manual de batería (15,7\,\%) y errores de captura (3,5\,\%)}, mientras la mejora en reposición (\texttt{12,0\,\% $\rightarrow$ 0,2\,\%}) depende del sesgo manual (\texttt{$-$25\,\%} cada 5 días). Mejorar reposición y packing sin despacho sube los fallidos de despacho de \textbf{16,7\,\% a 23,5\,\%} (traslado de cuello de botella).
+  \item \textbf{Qué se conserva en casa y qué dato real cambiaría la decisión:} el validador $V$ (\texttt{validator.py}) corre en \textbf{$O(n \log n)$} (\texttt{p50 = 9,7 $\mu$s} en $n=12$: \texttt{sorted(tour)} + \texttt{tour\_cost} $O(n)$ + estado \texttt{IDLE}, unicidad y reserva \texttt{battery - need >= MIN\_BATTERY}) y jamás se terceriza; junto a \texttt{LP\_SOLVER\_PLUGIN}, reduce el \textbf{costo de salida} de un SaaS a cambiar el adaptador ($<1$ semana-ing., \textbf{SUPUESTO}). Con datos reales de DANEC (\texttt{docs/SOLICITUD\_DATOS\_DANEC.md} y \texttt{make contraste} con Olist/Favorita), pasaríamos de \textbf{A2 a A4} si: \textbf{(1)} rutas rutinarias superan \textbf{$n > 15\text{--}20$ paradas} o VRPTW multi-vehículo; \textbf{(2)} el costo real por km supera \textbf{$>10\times$ el supuesto} ($>$USD 0,60/u.); o \textbf{(3)} el fallo de integración real supera $5\,\%$ (vs.\ 0,5\,\% supuesto).
+\end{itemize}
+
+\begin{figure}[ht!]
+\centering
+\begin{tikzpicture}
+  % Panel (a): Barras de make cadena
+  \begin{axis}[
+    width=0.48\textwidth, height=3.6cm,
+    title={\textbf{(a) Impacto por etapa (\texttt{make cadena}: normal vs.\ sin errores)}},
+    title style={font=\scriptsize,yshift=-3pt},
+    ylabel={Índice fallidos (\%)},
+    label style={font=\scriptsize}, tick label style={font=\tiny},
+    ymin=0, ymax=36, xmin=-0.5, xmax=3.5,
+    xtick={0,1,2,3},
+    xticklabels={0:Manual\\(\$166/d), 1:+Repos.\\(\$156/d), 2:+Packing\\(\$145/d), 3:+Desp.\\(\$83/d)},
+    xticklabel style={align=center},
+    ymajorgrids=true, grid style={gray!20},
+    legend style={font=\tiny, at={(0.5,-0.34)}, anchor=north, legend columns=3, draw=none}
+  ]
+    \addplot[ybar, bar width=5pt, fill=navy, draw=navy, bar shift=-5.5pt]
+      coordinates {(0,31.0) (1,25.2) (2,24.7) (3,1.7)};
+    \addlegendentry{Totales (normal)}
+    \addplot[ybar, bar width=5pt, fill=cred!85, draw=cred, bar shift=0pt]
+      coordinates {(0,16.7) (1,22.0) (2,23.5) (3,0.5)};
+    \addlegendentry{Despacho}
+    \addplot[ybar, bar width=5pt, fill=cgreen!85, draw=cgreen!80!black, bar shift=5.5pt]
+      coordinates {(0,14.3) (1,3.2) (2,1.2) (3,1.7)};
+    \addlegendentry{Totales (sin errores)}
+  \end{axis}
+
+  % Panel (b): Curvas TCO 24 meses Escenario C
+  \begin{axis}[
+    at={(0.53\textwidth,0)},
+    width=0.48\textwidth, height=3.6cm,
+    title={\textbf{(b) Escenario C: TCO acumulado a 24 meses [SUPUESTO]}},
+    title style={font=\scriptsize,yshift=-3pt},
+    xlabel={Horizonte (meses)}, ylabel={USD acumulados (miles)},
+    label style={font=\scriptsize}, tick label style={font=\tiny},
+    xmin=0, xmax=24, ymin=0, ymax=44,
+    xtick={0,6,12,18,24},
+    grid=both, grid style={gray!20},
+    legend style={font=\tiny, at={(0.5,-0.34)}, anchor=north, legend columns=3, draw=none}
+  ]
+    \addplot[cred, very thick] coordinates {(0,0) (24,40.656)};
+    \addlegendentry{A1 Manual (\$40,7k)}
+    \addplot[camber, very thick, dashed] coordinates {(0,4.5) (24,32.484)};
+    \addlegendentry{A3/A4 SaaS (\$32,5k)}
+    \addplot[cgreen, very thick] coordinates {(0,1.8) (24,20.664)};
+    \addlegendentry{A2 Propio+$V$ (\$20,7k)}
+    \node[anchor=north west, font=\tiny, fill=gray!10, draw=gray!40, inner sep=2pt] at (axis cs:0.8,42)
+      {Autonomía: N1 13,6/d $\rightarrow$ \textbf{N2 7,7/d ($-$43\,\%)}};
+  \end{axis}
+\end{tikzpicture}
+\caption{(a) Evolución por etapa en \texttt{make cadena} evidenciando el traslado de cuello de botella en despacho ($16{,}7\,\% \rightarrow 23{,}5\,\%$) y el contraste Modelo vs.\ Supuesto; (b) TCO acumulado a 24 meses (\emph{payback} de A2 en mes 2,0 y ahorro de USD 11,8k frente a SaaS).}
+\end{figure}
+
+\section{Riesgos, gobernanza y límites del sistema y de las pruebas}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{3.1cm}p{1.4cm}p{1.5cm}YY@{}}
+\toprule
+\textbf{Riesgo} & \textbf{Prob./Imp.} & \textbf{Dueño} & \textbf{Control implementado} & \textbf{Qué NO se verificó / Límite} \\
+\midrule
+\textbf{«No» heurístico tomado como inviable} & Media / Alto & Líder Ing. & \texttt{proven=False} en \texttt{plugin.py} (en $N=30$, \texttt{2-opt} dio 20--40\,\% de falsos «no» con $B=1{,}05\,\text{OPT}$) + $V$. & Partición automática de pedidos en sub-viajes cuando \texttt{proven=False}. \\
+\textbf{Minimizar distancia degrada SLA corp.} & Alta / Alto & Operaciones & \texttt{best\_with\_deadlines} / \texttt{verify\_deadlines} y prioridad corporativa (120 min). & Tiempos viales asimétricos con tráfico real y descarga por cliente. \\
+\textbf{Degradación Nivel 2 con flota escasa} & Media / Medio & Operaciones & Regla de gobernanza: forzar Nivel 1 si robots libres $< 3$ o viaje corporativo. & Eventos raros pero catastróficos (daño físico) que el promedio omite. \\
+\textbf{Caída o \emph{lock-in} en futuro SaaS (A4)} & Media / Alto & Arquitectura & Puerto \texttt{LP\_SOLVER\_PLUGIN}, validador local $V$ y \emph{fallback} \texttt{NN+2-opt}. & Pruebas reales de latencia/caos y facturación contra un SaaS comercial. \\
+\bottomrule
+\end{tabularx}
+}
+
+\begin{itemize}
+  \item \textbf{Alcance de pruebas y evidencia pendiente:} \texttt{make test-teoria} declara \textbf{186 pruebas Python} (local en Windows sin \texttt{pandas}: 184 aprobadas, 1 omitida sin Postgres y 1 del notebook que aprueba en Docker JupyterLab). \textbf{El código Java (\texttt{base/lab}, Maven) y los pipelines CI/CD SAST/DAST de GitHub Actions NO forman parte de \texttt{make test-teoria} y quedan identificados como evidencia pendiente de ejecución.}
+  \item \textbf{Límites estructurales y validación con $N=30$ semillas:} un solo almacén, \emph{lead time} fijo (2 días), sin lotes mínimos ni caducidades, operarios de \emph{packing} ilimitados (cajas/pedido casi fijas: \texttt{1,65 $\rightarrow$ 1,64}) y sin \emph{backorders}. Como \texttt{seed=1} dio \texttt{0,0\,\%} fortuito para NN en $n=10,11$, ampliamos a \textbf{$N=30$ semillas} revelando medias de \textbf{12,7--13,6\,\%} y \texttt{p95} de \textbf{33,3--47,4\,\%}; para producción añadiríamos matrices viales reales y hardware aislado.
+\end{itemize}
+
+\section{Recomendación de autonomía, conexión con el Deber 3 y declaración de IA}
+\begin{itemize}
+  \item \textbf{Nivel de autonomía recomendado:} \textbf{Nivel 2 (aprobación por excepción)} con salvaguarda de flota. En \texttt{make autonomia} (normal), Nivel 2 iguala el \textbf{SLA total (99,7\,\%)} y \textbf{corporativo (98,6\,\%)} del Nivel 1 reduciendo aprobaciones de \textbf{13,6 a 7,7/día} (\textbf{43\,\% auto-aprobado}), bajando esfuerzo de \textbf{1,13 a 0,84 h/día} y subiendo el ahorro bruto a \textbf{+USD 1.078/mes} (\textbf{+USD 3.289/mes} en pico, donde sube el SLA corporativo de 93,1\,\% a 93,8\,\%, Figura 3b). \textbf{Trade-off:} los fallidos suben de \textbf{0,33\,\% a 0,50\,\%} y en \texttt{flota\_reducida} el SLA corporativo cae de \textbf{91,5\,\% a 89,4\,\%}, exigiendo revertir automáticamente a Nivel 1 con $<3$ robots libres. Nivel 3 se pospone hasta calibrar 30 días reales con \texttt{agent.audit\_event}.
+  \item \textbf{Conexión con el Deber 3 (qué se confirma y qué cambia):} \emph{(1) Se confirma arquitectura y costos:} en el Deber 3 diseñamos para reposición un \textbf{agente reactivo acotado cercano a un \emph{workflow} determinista (equivalente a autómata finito, jerarquía de Chomsky [T1, Sipser, T5])} con permisos de solo lectura, validador externo de reglas fijas y regla clásica de respaldo contra \emph{prompt injection} (evitando bucles/memoria abierta donde verificar parada o seguridad es indecidible), y calculamos con \textbf{Gemini 4 Argon} (USD 0,75/3,75 por 1M tokens promocional al 31/12/2026; USD 7,50 por 1.000 análisis o USD 90--158/año) que el consumo de API es marginal frente a infraestructura, validador y horas humanas. El laboratorio ratifica ambos puntos con \texttt{lpagent} + \texttt{validator.py} ($O(n\log n)$) + \emph{fallback}. \emph{(2) Qué cambia:} \textbf{(i)} evolucionamos del \textbf{Nivel 1} del Deber 3 al \textbf{Nivel 2} aplicando perfiles de autorización exigibles del WEF [W1, W2] ($\le 3$ paradas, sin corporativos, margen batería $\ge 10$) para transformar digitación en auditoría de excepciones [W3], manteniendo como alerta de reversión el alza en rechazos/fallos de validación; \textbf{(ii)} pasamos de optimizar reposición aislada a la cadena acoplada, pues bajar quiebres (\texttt{12,0\,\% $\rightarrow$ 0,2\,\%}) satura al despacho manual (\texttt{16,7\,\% $\rightarrow$ 23,5\,\%}).
+\end{itemize}
+
+\begin{figure}[ht!]
+\centering
+\begin{tikzpicture}
+  % Panel (a): Mochila DP pseudo-polinomial
+  \begin{axis}[
+    width=0.48\textwidth, height=3.3cm,
+    title={\textbf{(a) Mochila DP $O(n\cdot W)$: efecto pseudo-polinomial (14 pedidos)}},
+    title style={font=\scriptsize,yshift=-3pt},
+    ylabel={Tiempo DP (ms)},
+    label style={font=\scriptsize}, tick label style={font=\tiny},
+    ymin=0, ymax=720, xmin=-0.5, xmax=4.5,
+    xtick={0,1,2,3,4},
+    xticklabels={1\,kg\\(10b), 100\,g\\(13b), 20\,g\\(16b), 10\,g\\(17b), 4\,g\\(18b)},
+    xticklabel style={align=center},
+    ymajorgrids=true, grid style={gray!20}
+  ]
+    \addplot[ybar, bar width=11pt, fill=cindigo!25, draw=cindigo!60]
+      coordinates {(0,2.44) (1,25.10) (2,120.91) (3,251.43) (4,638.05)};
+    \addplot[cindigo, very thick, mark=*, mark size=1.4pt]
+      coordinates {(0,2.44) (1,25.10) (2,120.91) (3,251.43) (4,638.05)};
+  \end{axis}
+
+  % Panel (b): SLA Corporativo por escenario y autonomía
+  \begin{axis}[
+    at={(0.53\textwidth,0)},
+    width=0.48\textwidth, height=3.3cm,
+    title={\textbf{(b) SLA corporativo (\%) por escenario (\texttt{make autonomia})}},
+    title style={font=\scriptsize,yshift=-3pt},
+    ylabel={SLA corp.\ (\%)},
+    label style={font=\scriptsize}, tick label style={font=\tiny},
+    ymin=65, ymax=103, xmin=-0.5, xmax=2.5,
+    xtick={0,1,2},
+    xticklabels={Normal, Demanda Pico, Flota Reducida},
+    ymajorgrids=true, grid style={gray!20},
+    legend style={font=\tiny, at={(0.5,-0.28)}, anchor=north, legend columns=3, draw=none}
+  ]
+    \addplot[ybar, bar width=6pt, fill=gray!60, draw=gray!80!black, bar shift=-6.5pt]
+      coordinates {(0,93.0) (1,71.9) (2,79.6)};
+    \addlegendentry{Manual FIFO}
+    \addplot[ybar, bar width=6pt, fill=cblue!80, draw=cblue, bar shift=0pt]
+      coordinates {(0,98.6) (1,93.1) (2,91.5)};
+    \addlegendentry{Nivel 1}
+    \addplot[ybar, bar width=6pt, fill=cgreen!85, draw=cgreen!80!black, bar shift=6.5pt]
+      coordinates {(0,98.6) (1,93.8) (2,89.4)};
+    \addlegendentry{Nivel 2}
+  \end{axis}
+\end{tikzpicture}
+\caption{(a) Escalado pseudo-polinomial medido en Mochila 0/1 ($+8$ bits en $W$ multiplica el tiempo $\times 261$ sin cambiar el problema físico); (b) SLA corporativo por nivel de autonomía evidenciando la caída de $-2{,}1$ pts en flota reducida que activa la reversión a Nivel 1.}
+\end{figure}
+
+\subsection{Declaración de uso de IA}
+{\footnotesize Usamos \textbf{Antigravity (asistente de IA)} para generar \texttt{notebooks/03\_crecimiento\_escala.ipynb}, el experimento estadístico de $N=30$ semillas, las Figuras 1--3 y la edición en Markdown/\LaTeX{} de este informe. Verificamos \textbf{a mano} las complejidades ($O(n \log n)$ en \texttt{validator.py}, $O(n^2 2^n)$ en \texttt{tsp.py}, $O(n\cdot W)$ en \texttt{logistica.py}, umbrales \texttt{8/15/12} en \texttt{plugin.py}) y mediante \textbf{ejecución directa} \texttt{pytest}, \texttt{np\_lab.bench} (\texttt{seed=1..30}) y \texttt{decision\_lab.run} (\texttt{--cadena}, \texttt{--autonomia}) contra \texttt{assumptions.json}. No verificamos el código Java (\texttt{base/lab}), los pipelines de GitHub Actions, datos reales de DANEC ni un SaaS comercial. Cada integrante puede explicar y defender lo entregado.}
+
+\end{document}

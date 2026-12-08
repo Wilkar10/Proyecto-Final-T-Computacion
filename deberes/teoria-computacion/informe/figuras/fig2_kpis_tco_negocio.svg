@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 242" width="100%" height="auto" font-family="Segoe UI, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="46" y="16" font-size="10.2" font-weight="700" fill="#0f2942">(a) Impacto por etapa en la cadena (make cadena, normal vs. sin errores)</text>
+<line x1="46" y1="198.0" x2="412" y2="198.0" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="42" y="201.0" font-size="7.8" text-anchor="end" fill="#475569">0%</text>
+<line x1="46" y1="151.3" x2="412" y2="151.3" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="42" y="154.3" font-size="7.8" text-anchor="end" fill="#475569">10%</text>
+<line x1="46" y1="104.7" x2="412" y2="104.7" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="42" y="107.7" font-size="7.8" text-anchor="end" fill="#475569">20%</text>
+<line x1="46" y1="58.0" x2="412" y2="58.0" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="42" y="61.0" font-size="7.8" text-anchor="end" fill="#475569">30%</text>
+<rect x="46" y="30" width="366" height="168" fill="none" stroke="#94a3b8" stroke-width="0.9"/>
+<rect x="62.8" y="53.3" width="18.0" height="144.7" fill="#1e3a8a" opacity="0.9" rx="1.3"/>
+<text x="71.8" y="50.8" font-size="6.9" text-anchor="middle" font-weight="700" fill="#1e3a8a" >31.0%</text>
+<rect x="82.8" y="120.1" width="18.0" height="77.9" fill="#ef4444" opacity="0.88" rx="1.3"/>
+<text x="91.8" y="117.6" font-size="6.9" text-anchor="middle" font-weight="600" fill="#b91c1c" >16.7%</text>
+<rect x="102.8" y="131.3" width="18.0" height="66.7" fill="#10b981" opacity="0.88" rx="1.3"/>
+<text x="111.8" y="128.8" font-size="6.9" text-anchor="middle" font-weight="600" fill="#047857" >14.3%</text>
+<text x="91.8" y="210" font-size="7.7" text-anchor="middle" font-weight="600" fill="#1e293b">0 · Manual</text>
+<text x="91.8" y="220" font-size="7.3" text-anchor="middle" fill="#475569">USD 166/día</text>
+<rect x="154.2" y="80.4" width="18.0" height="117.6" fill="#1e3a8a" opacity="0.9" rx="1.3"/>
+<text x="163.2" y="77.9" font-size="6.9" text-anchor="middle" font-weight="700" fill="#1e3a8a" >25.2%</text>
+<rect x="174.2" y="95.3" width="18.0" height="102.7" fill="#ef4444" opacity="0.88" rx="1.3"/>
+<text x="183.2" y="92.8" font-size="6.9" text-anchor="middle" font-weight="600" fill="#b91c1c" >22.0%</text>
+<rect x="194.2" y="183.1" width="18.0" height="14.9" fill="#10b981" opacity="0.88" rx="1.3"/>
+<text x="203.2" y="180.6" font-size="6.9" text-anchor="middle" font-weight="600" fill="#047857" >3.2%</text>
+<text x="183.2" y="210" font-size="7.7" text-anchor="middle" font-weight="600" fill="#1e293b">1 · +Reposición</text>
+<text x="183.2" y="220" font-size="7.3" text-anchor="middle" fill="#475569">USD 156/día</text>
+<rect x="245.8" y="82.7" width="18.0" height="115.3" fill="#1e3a8a" opacity="0.9" rx="1.3"/>
+<text x="254.8" y="80.2" font-size="6.9" text-anchor="middle" font-weight="700" fill="#1e3a8a" >24.7%</text>
+<rect x="265.8" y="88.3" width="18.0" height="109.7" fill="#ef4444" opacity="0.88" rx="1.3"/>
+<text x="274.8" y="85.8" font-size="6.9" text-anchor="middle" font-weight="600" fill="#b91c1c" >23.5%</text>
+<rect x="285.8" y="192.4" width="18.0" height="5.6" fill="#10b981" opacity="0.88" rx="1.3"/>
+<text x="294.8" y="189.9" font-size="6.9" text-anchor="middle" font-weight="600" fill="#047857" >1.2%</text>
+<text x="274.8" y="210" font-size="7.7" text-anchor="middle" font-weight="600" fill="#1e293b">2 · +Packing</text>
+<text x="274.8" y="220" font-size="7.3" text-anchor="middle" fill="#475569">USD 145/día</text>
+<rect x="337.2" y="190.1" width="18.0" height="7.9" fill="#1e3a8a" opacity="0.9" rx="1.3"/>
+<text x="346.2" y="187.6" font-size="6.9" text-anchor="middle" font-weight="700" fill="#1e3a8a" >1.7%</text>
+<rect x="357.2" y="195.7" width="18.0" height="2.3" fill="#ef4444" opacity="0.88" rx="1.3"/>
+<text x="366.2" y="193.2" font-size="6.9" text-anchor="middle" font-weight="600" fill="#b91c1c" >0.5%</text>
+<rect x="377.2" y="190.1" width="18.0" height="7.9" fill="#10b981" opacity="0.88" rx="1.3"/>
+<text x="386.2" y="187.6" font-size="6.9" text-anchor="middle" font-weight="600" fill="#047857" >1.7%</text>
+<text x="366.2" y="210" font-size="7.7" text-anchor="middle" font-weight="600" fill="#1e293b">3 · +Despacho</text>
+<text x="366.2" y="220" font-size="7.3" text-anchor="middle" fill="#475569">USD 83/día</text>
+<text x="235" y="43" font-size="7.2" text-anchor="middle" font-weight="600" fill="#b91c1c" >↑ Cuello de botella en despacho (16,7% → 23,5%)</text>
+<rect x="46" y="229" width="9" height="7" fill="#1e3a8a" rx="1"/>
+<text x="58" y="235.5" font-size="7.3" fill="#1e293b">Fallidos totales (normal)</text>
+<rect x="166" y="229" width="9" height="7" fill="#ef4444" rx="1"/>
+<text x="178" y="235.5" font-size="7.3" fill="#1e293b">Fallidos despacho</text>
+<rect x="266" y="229" width="9" height="7" fill="#10b981" rx="1"/>
+<text x="278" y="235.5" font-size="7.3" fill="#1e293b">Fallidos totales (manual sin errores)</text>
+<text x="468" y="16" font-size="10.2" font-weight="700" fill="#0f2942">(b) Escenario C: Costo total acumulado (TCO 24 meses, despacho) [SUPUESTO]</text>
+<line x1="472" y1="198.0" x2="846" y2="198.0" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="468" y="201.0" font-size="7.6" text-anchor="end" fill="#475569">$0k</text>
+<line x1="472" y1="159.8" x2="846" y2="159.8" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="468" y="162.8" font-size="7.6" text-anchor="end" fill="#475569">$10k</text>
+<line x1="472" y1="121.6" x2="846" y2="121.6" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="468" y="124.6" font-size="7.6" text-anchor="end" fill="#475569">$20k</text>
+<line x1="472" y1="83.5" x2="846" y2="83.5" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="468" y="86.5" font-size="7.6" text-anchor="end" fill="#475569">$30k</text>
+<line x1="472" y1="45.3" x2="846" y2="45.3" stroke="#e2e8f0" stroke-width="0.7"/>
+<text x="468" y="48.3" font-size="7.6" text-anchor="end" fill="#475569">$40k</text>
+<line x1="472.0" y1="198" x2="472.0" y2="201" stroke="#64748b" stroke-width="0.8"/>
+<text x="472.0" y="210" font-size="7.6" text-anchor="middle" fill="#334155">Mes 0</text>
+<line x1="565.5" y1="198" x2="565.5" y2="201" stroke="#64748b" stroke-width="0.8"/>
+<text x="565.5" y="210" font-size="7.6" text-anchor="middle" fill="#334155">Mes 6</text>
+<line x1="659.0" y1="198" x2="659.0" y2="201" stroke="#64748b" stroke-width="0.8"/>
+<text x="659.0" y="210" font-size="7.6" text-anchor="middle" fill="#334155">Mes 12</text>
+<line x1="752.5" y1="198" x2="752.5" y2="201" stroke="#64748b" stroke-width="0.8"/>
+<text x="752.5" y="210" font-size="7.6" text-anchor="middle" fill="#334155">Mes 18</text>
+<line x1="846.0" y1="198" x2="846.0" y2="201" stroke="#64748b" stroke-width="0.8"/>
+<text x="846.0" y="210" font-size="7.6" text-anchor="middle" fill="#334155">Mes 24</text>
+<rect x="472" y="30" width="374" height="168" fill="none" stroke="#94a3b8" stroke-width="0.9"/>
+<line x1="472.0" y1="198.0" x2="846.0" y2="42.8" stroke="#dc2626" stroke-width="2.1"/>
+<circle cx="472.0" cy="198.0" r="2.5" fill="#dc2626"/>
+<circle cx="846.0" cy="42.8" r="2.8" fill="#dc2626"/>
+<line x1="472.0" y1="180.8" x2="846.0" y2="74.0" stroke="#d97706" stroke-width="2.1" stroke-dasharray="4,2"/>
+<circle cx="472.0" cy="180.8" r="2.5" fill="#d97706"/>
+<circle cx="846.0" cy="74.0" r="2.8" fill="#d97706"/>
+<line x1="472.0" y1="191.1" x2="846.0" y2="119.1" stroke="#059669" stroke-width="2.1"/>
+<circle cx="472.0" cy="191.1" r="2.5" fill="#059669"/>
+<circle cx="846.0" cy="119.1" r="2.8" fill="#059669"/>
+<circle cx="502.9" cy="185.2" r="3.6" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+<text x="507.9" y="196.2" font-size="7.1" font-weight="600" fill="#047857" >Payback A2: mes 2,0</text>
+<line x1="840.0" y1="74.0" x2="840.0" y2="119.1" stroke="#047857" stroke-width="1.3" stroke-dasharray="2,2"/>
+<text x="836.0" y="104.5" font-size="7.2" text-anchor="end" font-weight="700" fill="#047857" >−USD 11,8k vs. SaaS</text>
+<rect x="482" y="38" width="152" height="48" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8" rx="3"/>
+<text x="488" y="49" font-size="7.1" font-weight="700" fill="#0f2942">Autonomía (aprobaciones/día):</text>
+<text x="488" y="62" font-size="7.0" fill="#334155">Nivel 1</text>
+<rect x="518" y="55" width="78" height="8" fill="#64748b" rx="1.2"/>
+<text x="599" y="62" font-size="7.0" font-weight="600" fill="#334155">13,6/d</text>
+<text x="488" y="76" font-size="7.0" font-weight="700" fill="#047857">Nivel 2</text>
+<rect x="518" y="69" width="44" height="8" fill="#059669" rx="1.2"/>
+<text x="565" y="76" font-size="7.0" font-weight="700" fill="#047857">7,7/d (−43%)</text>
+<line x1="472" y1="232.5" x2="485" y2="232.5" stroke="#dc2626" stroke-width="2.1"/>
+<text x="488" y="235.5" font-size="7.3" fill="#1e293b">A1 Manual ($40,7k)</text>
+<line x1="576" y1="232.5" x2="589" y2="232.5" stroke="#d97706" stroke-width="2.1" stroke-dasharray="4,2"/>
+<text x="592" y="235.5" font-size="7.3" fill="#1e293b">A3/A4 Comprar SaaS ($32,5k)</text>
+<line x1="718" y1="232.5" x2="731" y2="232.5" stroke="#059669" stroke-width="2.1"/>
+<text x="734" y="235.5" font-size="7.3" font-weight="600" fill="#047857">A2 Propio + V ($20,7k)</text>
+</svg>

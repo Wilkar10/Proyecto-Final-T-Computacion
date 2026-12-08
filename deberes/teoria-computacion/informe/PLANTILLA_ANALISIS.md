@@ -1,31 +1,83 @@
 # Análisis estratégico · Teoría de la Computación
-Equipo: ______  ·  Integrantes: ______  ·  Máx. 4 páginas  ·  Estructura común: `docs/GUIA_EXPOSICION_Y_ANALISIS.md`
+**Equipo:** LOGISTPULSE · **Integrantes:** Aldo Chango, Wilka Ainaguano, Briana Palacios  
+**Escenario elegido:** **Escenario C — Comprar vs. construir** (con política de garantías SLA) · **Extensión:** Máx. 4 páginas
 
-## 1. La decisión
-¿Qué estrategia de solución adoptamos para el despacho multi-parada (exacto, heurístico, servicio externo) y con qué garantías hacia el negocio? Use la tabla de `docs/RESULTADOS_BENCHMARK.md` como evidencia.
+---
 
-## 2. Alternativas (mínimo 3, incluya «no hacer nada» y una opción de comprar/usar servicio externo)
-| Alternativa | Qué ganamos | Qué perdemos / riesgo | Criterio con el que se evalúa |
+## 1. La decisión y fundamento desde la Teoría de la Computación
+**Decisión gerencial (horizonte actual, $n \le 12$ paradas/viaje):** **Construir y operar en casa el solver híbrido** (`deberes/teoria-computacion/np_lab/plugin.py`) desacoplado por contrato (`LP_SOLVER_PLUGIN`) y acoplado obligatoriamente al **validador determinista polinómico $V$** (`base/agent/lpagent/validator.py`, `MAX_STOPS = 12`). **No comprar hoy** un servicio SaaS externo de ruteo; reservar la contratación externa únicamente como **ruta de escala** si la operación supera sostenidamente $n > 15$ paradas/viaje o crece $10\times$ en flota/pedidos, **conservando siempre el validador $V$ en casa**.
+
+**Política de selección y garantías contractuales (`np_lab/plugin.py` + `validator.py`):**
+- **$1 \le n \le 8$ (`EXACT_BRUTE_MAX_N = 8`):** Fuerza Bruta $O(n!\cdot n)$ (`p50 = 74,2 ms`, `p95 = 106,1 ms` en $n=8$, `proven=True`) → **Óptimo 100 % garantizado**.
+- **$9 \le n \le 12$ (activo hoy por `MAX_STOPS = 12`; extensible a $n \le 15$ por `EXACT_DP_MAX_N = 15`):** Held-Karp DP $O(n^2 \cdot 2^n)$ (`p50 = 45,3 ms`, `p95 = 58,9 ms` en $n=12$; `p50 = 590 ms` en $n=15$, `proven=True`) → **Óptimo exacto de ruta y SLA $\ge 99\%$** sujeto a factibilidad de batería y plazos.
+- **$n > 15$ (rama de reserva si se eleva `MAX_STOPS`):** Vecino Más Cercano + 2-opt (`p50 = 0,27 ms` en $n=12$, `proven=False`) → **Mejor esfuerzo en T&C, sin garantía matemática de optimalidad** (un «no» heurístico no prueba inexistencia de ruta factible).
+
+**La cadena en Teoría de la Computación (Decisión Sí/No vs. Optimización y Decidibilidad vs. Complejidad):**
+Todos los problemas modelados tienen espacio finito de configuraciones y son **decidibles**; el límite práctico no es la decidibilidad sino la **complejidad temporal** exponencial de hallar el óptimo (NP-difícil en optimización) frente a la verificación polinomial de un certificado (NP en decisión). En cambio, decidir automáticamente si el código arbitrario de un agente o SaaS externo cumple siempre una propiedad semántica no trivial es **indecidible (Teorema de Rice)**; por ello verificamos cada **salida propuesta** con $V$. Que $V$ acepte prueba **factibilidad** (cumple restricciones explícitas), **no optimalidad** ni alineación comercial.
+
+| Etapa | Formulación de decisión (Sí/No) y clase (optimización: NP-difícil) | Certificado («sí») y verificador polinomial $V$ | Exacto vs. heurística en `np_lab` |
 |---|---|---|---|
-| | | | |
+| **1 · Smart Inventory** | *Set Cover:* ¿cubren $\le k$ depósitos todas las zonas? (**NP-completo**) | Subconjunto de depósitos; $V$ comprueba unión = zonas y cardinal $\le k$. | Fuerza bruta exponencial vs. voraz ($H(n) \le \ln n + 1$). |
+| **2 · Pedidos** | Con 1 robot, matriz de viaje y plazos: ¿existe orden sin atrasos? | Permutación de pedidos; `verify_deadlines` recalcula llegadas en $O(n)$. | DP exacta (`best_with_deadlines`) vs. EDF (no óptimo con viajes variables). |
+| **3 · Reposición** | *Mochila 0/1:* ¿hay compra con peso $\le W$ y valor $\ge V_0$? (**NP-completa**) | Subconjunto de ítems; `verify_knapsack` suma pesos y valores en $O(n)$. | DP $O(n\cdot W)$ **pseudo-polinomial** (exponencial en bits de $W$) vs. voraz. |
+| **4 · Packing** | *Bin Packing:* ¿caben las piezas en $\le k$ cajas de cap. $C$? (**NP-completo**) | Asignación pieza-caja; `verify_bins` valida partición y cargas $\le C$. | Backtracking (`max_n=14`) vs. FFD ($\text{FFD}(I) \le \frac{11}{9}\text{OPT}(I) + \frac{6}{9}$). |
+| **5 · Delivery** | Matriz en **P** (Dijkstra). *TSP-decisión:* ¿hay ciclo de costo $\le B$? (**NP-completo**) | Permutación `tour` de $1..n$; `validator.py` verifica permutación, costo y batería. | Fuerza bruta / Held-Karp $O(n^2 2^n)$ vs. NN + 2-opt (`proven=False`). |
 
-## 3. Costos, beneficios y supuestos
-Tiempo de cómputo vs tamaño n; costo de una propuesta subóptima (batería/tiempo de robot); costo de integrar un solver externo; qué pasa si n crece 10 ×.
-> Todo número lleva fuente o la etiqueta **SUPUESTO**. Indique qué dato, de cambiar, invertiría su conclusión.
+**Evidencia empírica (`seed=1`, límite 10 s) y extensión estadística propia ($N=30$ semillas independientes, `seed=1..30`):**
 
-## 4. Riesgos, gobernanza y límites
-| Riesgo | Probabilidad / impacto | Dueño | Control existente en el sistema | Qué NO se verificó |
+| $n$ | Fuerza Bruta (s) [Docker / `seed=1`] | Held-Karp `p50` / `p95` (ms, $N=30$) | NN en `seed=1` (costo vs. ópt.) | Brecha NN $N=30$ (`media ± DE` / `p95`) | Brecha `NN+2-opt` $N=30$ (`media` / `p95`) | Falsos «no» con $B=1,05\cdot\text{OPT}$ (NN / `2-opt`) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 0,0026 / 0,0007 | 0,27 / 0,34 ms | 30 vs. 28 (+7,1 %) | 12,4 ± 10,1 % / 25,0 % | 1,2 % / 11,8 % | 73,3 % / 10,0 % |
+| 8 | 0,1373 / 0,0430 | 1,80 / 2,86 ms | 34 vs. 32 (+6,3 %) | 10,1 ± 12,0 % / 29,4 % | 1,3 % / 11,8 % | 56,7 % / 13,3 % |
+| 9 | 2,1132 / 0,4200 | 3,39 / 4,74 ms | 46 vs. 36 (**+27,8 %**) | 12,2 ± 12,1 % / 33,3 % | 2,1 % / 14,3 % | 60,0 % / 26,7 % |
+| 10 | timeout (>10) / 4,44 | 8,09 / 10,82 ms | 36 vs. 36 (*0,0 %*) | **12,7 ± 12,1 % / 33,3 %** | 3,6 % / 14,3 % | 63,3 % / **40,0 %** |
+| 11 | timeout (>10) / timeout | 18,95 / 21,45 ms | 36 vs. 36 (*0,0 %*) | **13,1 ± 13,9 % / 47,4 %** | 3,1 % / 14,3 % | 63,3 % / 30,0 % |
+| 12 | timeout (>10) / timeout | **45,28 / 58,93 ms** | 50 vs. 36 (**+38,9 %**) | **13,6 ± 12,9 % / 38,9 %** | 2,4 % / 13,6 % | 66,7 % / 20,0 % |
+
+![Figura 1. (a) Curvas de funciones de complejidad y tiempo medido en escala logarítmica con banda p50–p95; (b) distribución estadística de brecha sobre el óptimo en N=30 semillas frente al sesgo de semilla única (seed=1).](figuras/fig1_complejidad_estadistica.svg)
+
+---
+
+## 2. Alternativas comparadas (criterios explícitos)
+| Alternativa | Qué ganamos | Qué perdemos / riesgo | Criterios de decisión |
+|---|---|---|---|
+| **A1. No hacer nada (`manual_fifo`)** | Cero gasto en implantación o licencias; control humano tradicional. | **31,0 %** en índice de fallidos totales (`make cadena`) y **19,17 %** de despachos fallidos (`make autonomia`); **USD 166/día** en cadena (**USD 77/día** en despacho) y **5,0 h-persona/día**. | Fallidos, SLA a tiempo/corporativo, costo diario y horas-persona. |
+| **A2. Construir solver híbrido interno + Validador $V$ en casa *(Recomendada hoy)*** | Cero licencia recurrente; óptimo exacto en `p95 < 60 ms` hasta $n=12$; baja índice de fallidos totales a **1,7 %** y sube SLA a **99,7 %** (`make cadena`). | Costo interno de mantenimiento/capacitación; si la ruta real supera $n > 18\text{–}20$ o exige VRPTW multi-vehículo, Held-Karp agota RAM/tiempo y `NN+2-opt` pierde garantía (`proven=False`). | Latencia `p95 < 1 s` en $n \le 12$, TCO neto a 24 meses, soberanía técnica, SLA $\ge 99\%$. |
+| **A3. Comprar SaaS externo de ruteo (sin validador local)** | Escala a $n > 100$ paradas y VRP con ventanas horarias mediante metaheurísticas maduras sin equipo algorítmico propio. | Licencia (**SUPUESTO:** USD 300–800/mes + integración USD 3.000–6.000); dependencia de red, *vendor lock-in* y riesgo operativo si la API devuelve rutas que violan reserva de batería o estado `IDLE`. | TCO a 24 meses, costo de salida (*exit cost*), resiliencia ante caídas y seguridad. |
+| **A4. Híbrido: Solver externo tras `LP_SOLVER_PLUGIN` + Conservar $V$ en casa *(Escala $10\times$)*** | Escala a $n=40+$ paradas y flota $10\times$ manteniendo verificación local en $O(n \log n)$ (`p50 = 9,7 µs`) y *fallback* a `NN+2-opt` si falla el proveedor; bajo costo de salida. | Sobredimensionado financieramente hoy para el volumen base (**SUPUESTO:** 30 pedidos/día, 5 robots, $n \le 12$). | Costo de salida, continuidad operativa y punto de equilibrio por volumen. |
+
+---
+
+## 3. Costos, beneficios netos y supuestos (Modelo vs. Supuesto)
+- **Evidencia operativa (`make cadena` y `make decision-lab`, escenario normal, 20 días simulados, semilla 1):** mejorar reposición, packing y despacho reduce el índice compuesto de **fallidos totales de 31,0 % a 1,7 %** (despacho cae de 16,7 % a 0,5 %; *nota:* «fallidos totales» suma tasas de 3 etapas y puede contar eventos múltiples en un mismo pedido), sube el **SLA de 84,8 % a 99,7 %**, recorta horas-persona de **5,0 a 2,3 h/día** y baja el costo diario de **USD 166 a USD 83/día**, proyectando **+USD 1.811/mes de ahorro bruto** (`working_days_per_month = 22` sobre costos sin redondear; **+USD 4.894/mes** en pico; **+USD 1.926/mes** en flota reducida). Solo en despacho (`make decision-lab`), pasar a `sistema_plazo` proyecta **+USD 1.142/mes brutos** (`USD 77 → 25/día`).
+- **Ahorro neto y TCO a 24 meses frente a comprar SaaS (Figura 2b):** descontando costos internos (**SUPUESTO:** implantación inicial USD 1.800 —amortizada USD 75/mes a 24m— + mantenimiento/capacitación USD 170/mes), **A2** recupera la inversión en el **mes 2,0** y acumula un TCO a 24 meses en despacho Nivel 2 de **USD 20,7k** frente a **USD 40,7k** del manual (**~USD 833/mes de ahorro neto**) y **USD 32,5k** de un SaaS externo (**SUPUESTO:** setup USD 4.500 + licencia/operación USD 550/mes). Como la brecha económica de distancia entre ruta exacta y heurística en $n \le 12$ es de apenas **~USD 8/mes** (`cost_per_cost_unit_usd = 0.06`, **SUPUESTO**) —y en `flota_reducida` la heurística por plazo superó en SLA corporativo a la ruta exacta por distancia (**97,2 % vs. 93,7 %**)— pagar un SaaS hoy tiene **ROI negativo (-USD 11,8k a 24 meses vs. A2)**.
+- **Qué nace del modelo vs. qué nace de los supuestos (Figura 2a):** en `manual_sin_errores`, el ahorro bruto de despacho cae de **+USD 1.142 a +USD 285/mes** (y en cadena de **+USD 1.811 a +USD 1.045/mes**). Esto prueba que **~75 % del ahorro en despacho nace del supuesto de subestimación manual de batería (15,7 % de abortos) y 3,5 % de error de captura**, mientras la mejora en reposición (`12,0 % → 0,2 %`) depende del sesgo manual (`-25 %` cada 5 días). Además, la Figura 2a evidencia la interacción sistémica: mejorar reposición y packing sin optimizar despacho eleva los fallidos de despacho de **16,7 % a 23,5 %** por mayor flujo de pedidos.
+
+![Figura 2. (a) Gráfico de barras por etapa de make cadena mostrando traslado del cuello de botella y contraste Modelo vs. Supuesto; (b) curvas de TCO acumulado a 24 meses en Escenario C y reducción del 43 % en aprobaciones con Nivel 2.](figuras/fig2_kpis_tco_negocio.svg)
+
+- **Qué se conserva en casa y qué dato real cambiaría la conclusión:** el validador $V$ (`validator.py`) corre en **$O(n \log n)$** (`p50 = 9,7 µs` en $n=12$: `sorted(tour)` + `tour_cost` $O(n)$ + estado `IDLE`, unicidad y reserva `battery - need >= MIN_BATTERY`) y jamás se terceriza; junto al contrato `LP_SOLVER_PLUGIN`, acota el **costo de salida** de cualquier futuro SaaS a cambiar el adaptador (< 1 semana-ing., **SUPUESTO**). Con datos reales solicitados a DANEC (`docs/SOLICITUD_DATOS_DANEC.md`, contrastados con Olist/Favorita vía `make contraste`), migraríamos de **A2 a A4** si: **(1)** las rutas superan **$n > 15\text{–}20$ paradas** o exigen VRPTW multi-vehículo; **(2)** el costo real por km supera **$> 10\times$ el supuesto** (`> USD 0,60/u.`); o **(3)** el fallo de integración real supera $5\%$ (vs. `0,5 %` supuesto).
+
+---
+
+## 4. Riesgos, gobernanza y límites del sistema y de las pruebas
+| Riesgo | Prob. / Imp. | Dueño | Control implementado | Qué NO se verificó / Límite |
 |---|---|---|---|---|
-| Una heurística responde «no» y se interpreta como «imposible» | | | `proven=False` + fallback + validador V | |
-| | | | | |
+| **«No» heurístico tomado como inviabilidad real** | Media / Alto | Líder Ing. | `proven=False` en `plugin.py` (en $N=30$, `2-opt` dio 20–40 % de falsos «no» con $B=1,05\cdot\text{OPT}$) + $V$. | Partición automática de pedidos en sub-viajes cuando `proven=False`. |
+| **Minimizar distancia degrada SLA corporativo** | Alta / Alto | Operaciones | `best_with_deadlines` / `verify_deadlines` y prioridad corporativa (120 min). | Tiempos viales asimétricos con tráfico real y tiempos de descarga por cliente. |
+| **Degradación en Nivel 2 con flota escasa** | Media / Medio | Operaciones | Regla de gobernanza: forzar Nivel 1 si robots libres $< 3$ o viaje corporativo. | Eventos raros pero catastróficos (daño físico/seguridad) que el promedio omite. |
+| **Caída de API o *lock-in* en futuro SaaS (A4)** | Media / Alto | Arquitectura | Puerto `LP_SOLVER_PLUGIN`, validador local $V$ y *fallback* `NN + 2-opt`. | Pruebas reales de latencia/caos y facturación contra una API SaaS comercial. |
 
-## 5. Recomendación y conexión con el Deber 3
-- Nivel de autonomía recomendado para el agente (1–4) y condiciones para subir de nivel:
-- Qué cambia respecto de su recomendación del Deber 3:
-- Próximo paso concreto y medible (30 días):
+- **Alcance de pruebas y evidencia pendiente:** `make test-teoria` declara **186 pruebas Python** (local en Windows sin `pandas`: 184 aprobadas, 1 omitida sin Postgres y 1 del notebook que aprueba en Docker JupyterLab). **El código Java (`base/lab`, Maven) y los pipelines CI/CD SAST/DAST de GitHub Actions NO forman parte de `make test-teoria` y quedan identificados como evidencia pendiente de ejecución.**
+- **Límites estructurales y por qué ampliamos a $N=30$ semillas:** el modelo asume un solo almacén, *lead time* fijo (2 días), sin lotes mínimos ni vencimientos, operarios de *packing* ilimitados (cajas/pedido casi invariantes: `1,65 → 1,64`) y sin *backorders*. El benchmark base usa `seed=1` en una máquina, donde por azar `NN` dio `0,0 %` de brecha en $n=10,11$; nuestra corrida de **$N=30$ semillas** corrigió ese sesgo revelando medias de **12,7–13,6 %** y `p95` de **33,3–47,4 %**. Para evidencia de producción añadiríamos matrices viales reales no euclidianas y hardware aislado.
 
-## Evidencia de la demostración
-Comando(s) ejecutados, parámetro modificado en vivo, resultado **predicho** vs **observado**:
+---
 
-## Declaración de uso de IA
-Usamos … para … Verificamos … a mano mediante … No verificamos …
+## 5. Recomendación de autonomía, conexión con el Deber 3 y declaración de IA
+- **Nivel de autonomía recomendado:** **Nivel 2 (aprobación por excepción)** con salvaguarda de flota. En `make autonomia` (normal), Nivel 2 iguala el **SLA total (99,7 %)** y **corporativo (98,6 %)** del Nivel 1 bajando aprobaciones de **13,6 a 7,7/día** (**43 % auto-aprobado**, Figura 2b), reduciendo esfuerzo de **1,13 a 0,84 h-persona/día** y subiendo el ahorro bruto de **+USD 1.032 a +USD 1.078/mes** (**+USD 3.289/mes** en pico, donde incluso mejora el SLA corporativo de `93,1 %` a `93,8 %`, Figura 3b). **Trade-off:** los fallidos suben de **0,33 % a 0,50 %** y en `flota_reducida` el SLA corporativo cae de **91,5 % a 89,4 %** (Figura 3b), por lo que se conmuta automáticamente a Nivel 1 si hay $< 3$ robots libres. Nivel 3 se pospone hasta calibrar 30 días reales con auditoría `agent.audit_event`.
+
+![Figura 3. (a) Comportamiento pseudo-polinomial medido en Mochila 0/1 O(n·W) al escalar la precisión de kg a gramos; (b) SLA corporativo por escenario y nivel de autonomía mostrando el trade-off en flota reducida.](figuras/fig3_pseudopolinomial_autonomia.svg)
+
+- **Conexión con el Deber 3 (qué se confirma y qué cambia con la evidencia):**
+  1. *Arquitectura y costos que se confirman:* en el Deber 3 propusimos para reposición un **agente reactivo acotado cercano a un *workflow* determinista (equivalente a un autómata finito, jerarquía de Chomsky [T1, Sipser, T5])** con permisos de solo lectura, validador externo de reglas fijas y regla clásica de respaldo contra *prompt injection* (frente a arquitecturas con pila o memoria abierta donde verificar parada/seguridad es indecidible), estimando con **Gemini 4 Argon** (`USD 0,75 / 3,75` por 1M tokens entrada/salida promocional hasta `31/12/2026`; `USD 7,50` por 1.000 análisis o `USD 90–158/año`) que los tokens son marginales frente al costo fijo de infraestructura, validador y supervisión humana. El laboratorio confirma ambos hallazgos: `lpagent` + `validator.py` ($O(n \log n)$) + *fallback* `NN+2-opt` materializan ese diseño, y el TCO real está dominado por retrabajo y horas-persona, no por llamadas al modelo.
+  2. *Qué cambia respecto al Deber 3:* **(i) De Nivel 1 a Nivel 2 con perfiles de autorización [W1, W2]:** en el Deber 3 fijamos **Nivel 1** (los dos analistas aprueban el 100 % de propuestas). Con $V$ probado en 186 tests y aplicando perfiles de autorización exigibles del WEF [W2] ($\le 3$ paradas, sin corporativos, margen de batería $\ge 10$), `make autonomia` demuestra que conviene subir a **Nivel 2** (libera **43 %** de aprobaciones manteniendo **99,7 % SLA** y transformando la digitación en auditoría de excepciones [W3]), conservando las señales de alerta del Deber 3 (alza en tasa de rechazos/fallos de $V$ o `< 3` robots libres) para revertir a Nivel 1. **(ii) De etapa aislada a cadena acoplada:** el Deber 3 abordó solo reposición; `make cadena` probó que bajar quiebres de `12,0 % a 0,2 %` satura al despacho manual (`16,7 % → 23,5 %` de fallidos, Figura 2a) y que minimizar distancia pura tampoco basta si viola plazos corporativos.
+- **Declaración de uso de IA:** Usamos **Antigravity (asistente de IA)** para generar `notebooks/03_crecimiento_escala.ipynb`, el experimento estadístico de $N=30$ semillas, las Figuras 1–3 y la edición de `PLANTILLA_ANALISIS.md`. Verificamos **a mano** las complejidades ($O(n \log n)$ en `validator.py`, $O(n^2 2^n)$ en `tsp.py`, $O(n\cdot W)$ en `logistica.py`, umbrales `8/15/12` en `plugin.py`) y mediante **ejecución directa** `pytest`, `np_lab.bench` (`seed=1..30`) y `decision_lab.run` (`--cadena`, `--autonomia`) contra `assumptions.json`. No verificamos el código Java (`base/lab`), los pipelines de GitHub Actions, datos reales de DANEC ni un SaaS comercial. Cada integrante puede explicar y defender lo entregado.
